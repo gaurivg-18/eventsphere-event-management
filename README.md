@@ -1,0 +1,347 @@
+# EventSphere
+
+EventSphere is a full-stack **Event Management Portal**. It helps people
+discover events around them and helps organizers publish and manage those
+events. The interface is premium and image-rich: large hero banners, event
+cover photographs, category imagery, attractive event cards and responsive
+layouts.
+
+> **Status: Stage 3 — PostgreSQL and secure authentication.** The discovery
+> UI from Stage 2 is unchanged. Accounts now work: registration, login, JWT
+> sessions, protected routes and participant organizer applications are backed
+> by PostgreSQL. Event listings are still demo data, and booking and admin
+> review tools are not implemented yet.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React + Vite, custom CSS (no UI framework) |
+| Backend | Node.js + Express |
+| Database | PostgreSQL with the `pg` driver |
+| Auth | bcryptjs password hashing + JWT (HS256) |
+
+## Project structure
+
+```
+eventsphere/
+├── .freebuff/                  # Workspace tooling (do not modify)
+├── .gitignore
+├── package.json                # Convenience scripts only
+├── README.md
+├── frontend/                   # React + Vite app
+│   ├── .env.example
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── public/images/
+│   │   ├── fallback-event.svg  # Placeholder for broken images
+│   │   └── events/cultural-night.jpg
+│   └── src/
+│       ├── main.jsx            # Mounts App inside AuthProvider
+│       ├── App.jsx             # Hash router, health check, toast, route guards
+│       ├── context/AuthContext.jsx  # Session state, login, register, logout
+│       ├── data/events.js      # Demo events and categories
+│       ├── lib/
+│       │   ├── api.js          # Fetch wrapper and auth API calls
+│       │   ├── filterEvents.js # Search and category filter
+│       │   ├── format.js       # Date, time and name helpers
+│       │   └── router.js       # Hash route parser
+│       ├── pages/
+│       │   ├── Home.jsx
+│       │   ├── Explore.jsx
+│       │   ├── EventDetail.jsx
+│       │   ├── Login.jsx
+│       │   ├── Register.jsx
+│       │   └── Account.jsx     # Protected page with organizer application
+│       ├── components/         # Navbar, Hero, CategoryGrid, EventCard,
+│       │                       # FeaturedEvents, FeatureGrid (about),
+│       │                       # SmartImage, Footer, Toast, Brand, Icons
+│       └── styles/global.css
+└── backend/                    # Express API
+    ├── .env.example
+    ├── package.json
+    ├── migrations/
+    │   ├── 001_auth_schema.sql # Repeatable, non-destructive auth schema
+    │   └── 002_events_schema.sql # Repeatable events table
+    └── src/
+        ├── server.js           # Config check, listen, graceful shutdown
+        ├── app.js              # JSON parser, CORS allow-list, routes, errors
+        ├── config/env.js       # Loads backend/.env and validates values
+        ├── db/
+        │   ├── pool.js         # pg Pool, query and transaction helpers
+        │   ├── migrate.js      # Applies new migrations once
+        │   └── check.js        # Verifies tables, constraints and indexes
+        ├── lib/
+        │   ├── validation.js   # Form, event and date validators
+        │   └── events.js       # Category ids and event response shapes
+        ├── middleware/auth.js  # JWT check, DB user load, role gate
+        └── routes/
+            ├── auth.js          # /api/auth/register, login, me
+            ├── organizer.js     # /api/organizer/apply, application
+            ├── organizerEvents.js # /api/organizer/events CRUD
+            └── events.js        # Public /api/events list and detail
+```
+
+Frontend and backend are separate packages. Each one runs on its own.
+
+## Getting started
+
+**Requirements:** Node.js 20 or newer, npm 10 or newer, PostgreSQL 14 or
+newer (tested on PostgreSQL 19).
+
+### 1. Install dependencies
+
+```bash
+npm run install:all
+```
+
+### 2. Create the database
+
+Start PostgreSQL, then create an empty database. Use `psql` or pgAdmin.
+From Git Bash on Windows, the default psql path is:
+
+```bash
+"/c/Program Files/PostgreSQL/19/bin/psql.exe" -U postgres -c "CREATE DATABASE eventsphere;"
+```
+
+### 3. Configure environment files
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+Edit `backend/.env` and set real values:
+
+| Variable | Purpose |
+| --- | --- |
+| `API_PORT` | API port. Default `5000`. The Vite proxy expects `5000`. |
+| `DATABASE_URL` | PostgreSQL connection string, with your real user and password. |
+| `DATABASE_SSL` | `true` only when the database server needs SSL. Default `false`. |
+| `JWT_SECRET` | Long random string, 32 characters or more. The API refuses to start without it. |
+| `JWT_EXPIRES_IN` | Session lifetime, for example `7d` or `1h`. |
+| `BCRYPT_ROUNDS` | bcrypt cost factor from 10 to 14. Default `12`. |
+| `CLIENT_ORIGIN` | Frontend origin allowed to call the API directly (CORS). |
+
+Create a JWT secret with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+`backend/.env` is ignored by Git. `.env.example` holds placeholders only.
+Do not put secrets in frontend code. The frontend only receives a signed
+token after a successful login.
+
+### 4. Create the tables
+
+```bash
+npm run db:migrate
+npm run db:check
+```
+
+`db:migrate` runs each file in `backend/migrations/` once, in name order,
+inside a transaction. Applied files are recorded in `schema_migrations`.
+It is safe to run again and it never drops tables or data.
+`db:check` confirms the tables, columns, indexes, constraints and seeds.
+
+### 5. Run the apps
+
+| App | From project root | From app folder | URL |
+| --- | --- | --- | --- |
+| Frontend | `npm run dev:frontend` | `cd frontend && npm run dev` | http://127.0.0.1:5173 |
+| Backend | `npm run dev:backend` | `cd backend && npm run dev` | http://127.0.0.1:5000 |
+
+The backend reads its port from `API_PORT` (default `5000`). It does not use a
+generic `PORT` variable, because other tools may set `PORT` in the same shell.
+The backend stops at startup with a clear message when `DATABASE_URL` or
+`JWT_SECRET` is missing or invalid.
+
+### 6. Build the frontend
+
+```bash
+npm run build:frontend
+```
+
+Build output goes to `frontend/dist/`.
+
+## Database schema
+
+### `users`
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | `BIGSERIAL` | Primary key |
+| `name` | `VARCHAR(120)` | 2 to 120 characters |
+| `email` | `VARCHAR(254)` | Unique, stored trimmed and lowercase |
+| `password_hash` | `TEXT` | bcrypt hash. Plain passwords are never stored |
+| `role` | `VARCHAR(20)` | `participant`, `organizer` or `admin`. Default `participant` |
+| `created_at` | `TIMESTAMPTZ` | Default `now()` |
+| `updated_at` | `TIMESTAMPTZ` | Updated by a trigger on every row change |
+
+### `organizer_applications`
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | `BIGSERIAL` | Primary key |
+| `user_id` | `BIGINT` | Foreign key to `users(id)`, `ON DELETE CASCADE` |
+| `organization_name` | `VARCHAR(160)` | 2 to 160 characters |
+| `reason` | `TEXT` | 10 to 2000 characters |
+| `status` | `VARCHAR(20)` | `pending`, `approved` or `rejected`. Default `pending` |
+| `reviewed_by` | `BIGINT` | Foreign key to `users(id)`, `ON DELETE SET NULL` |
+| `reviewed_at` | `TIMESTAMPTZ` | Required when the status is not `pending` |
+| `created_at` | `TIMESTAMPTZ` | Default `now()` |
+
+Indexes and rules:
+
+- Unique index on `users(email)`.
+- Partial unique index allows only **one pending application per user**.
+  A user can apply again after a decision.
+- Indexes on `organizer_applications(user_id, created_at)` and
+  `(status, created_at)`.
+- Check constraints for the allowed roles, allowed statuses, text lengths,
+  lowercase emails and review consistency.
+
+## API endpoints
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/` | No | Service name and status |
+| `GET` | `/api/health` | No | Health check, now with `database: up/down` |
+| `POST` | `/api/auth/register` | No | Create a participant account. Returns a token and the user |
+| `POST` | `/api/auth/login` | No | Check email and password. Returns a token and the user |
+| `GET` | `/api/auth/me` | Bearer token | Current user from the database |
+| `POST` | `/api/organizer/apply` | Bearer token, participant role | Send an organizer application |
+| `GET` | `/api/organizer/application` | Bearer token | Latest application of the current user, or `null` |
+| `GET` | `/api/events` | No | Published events. Optional `q` search and `category` filter |
+| `GET` | `/api/events/:id` | No | One published event. Drafts return `404` |
+| `GET` | `/api/organizer/events` | Bearer token, organizer role | Own events (draft and published), newest first |
+| `GET` | `/api/organizer/events/:id` | Bearer token, organizer role | One own event. Other organizers get `404` |
+| `POST` | `/api/organizer/events` | Bearer token, organizer role | Create an event. `status` defaults to `draft` |
+| `PATCH` | `/api/organizer/events/:id` | Bearer token, organizer role | Partial update of an own event |
+| `DELETE` | `/api/organizer/events/:id` | Bearer token, organizer role | Delete an own event |
+
+Rules:
+
+- Registration accepts `name`, `email` and `password`. Any `role` field in
+  the request is ignored. New accounts always get `participant`.
+- Email addresses are trimmed and lowercased before validation and storage.
+- Passwords must be 8 to 72 characters. They are hashed with bcryptjs.
+- API responses never include `password_hash`.
+- All SQL uses parameterized queries (`$1`, `$2`, ...).
+- Login failures return the same message for a wrong email and a wrong
+  password: `Invalid email or password.`
+- Error responses use a safe shape: `{ "error": "..." }`, with optional
+  `fields` for form input problems.
+- `authenticate` checks the Bearer token, then loads the user and the role
+  from the database. A role in the request body, headers or token is never
+  trusted.
+- `authorizeRoles(...roles)` is a reusable role gate. Organizer apply uses
+  `authorizeRoles('participant')`.
+
+## Roles and account experience
+
+| Role | How it is set | What the account page shows |
+| --- | --- | --- |
+| `participant` | Default for every new registration | Profile and the organizer application form or status |
+| `organizer` | Set by a database operator after an approved application | Organizer access message; event tools are available |
+| `admin` | Set by a database operator only | Admin access message; review tools arrive in a later stage |
+
+### Secure admin provisioning
+
+There is no default admin account and no hardcoded admin password. Do not add
+one. To create an admin:
+
+1. Register a normal account through the site (or the register API).
+2. As the database owner, promote that existing account by email:
+
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'admin@example.org';
+```
+
+To approve an organizer application manually (no admin UI exists yet):
+
+```sql
+UPDATE organizer_applications
+SET status = 'approved',
+    reviewed_by = (SELECT id FROM users WHERE email = 'admin@example.org'),
+    reviewed_at = now()
+WHERE id = 123;
+
+UPDATE users SET role = 'organizer' WHERE id = (SELECT user_id FROM organizer_applications WHERE id = 123);
+```
+
+Set a strong, unique password for that account. Keep database access limited
+to trusted operators.
+
+## Frontend routes
+
+| Hash route | View |
+| --- | --- |
+| `#/` | Home: hero, categories, featured events, about |
+| `#/explore` | Explore: search, category filters, event grid |
+| `#/explore?q=music` | Explore with a search term |
+| `#/explore?category=workshops` | Explore filtered by category |
+| `#/events/:id` | Event detail page |
+| `#/login` | Login page (redirects to the account page when signed in) |
+| `#/register` | Registration page |
+| `#/account` | Protected account page. Guests are sent to `#/login` |
+| `#categories`, `#about` | Home sections (scroll targets) |
+
+## How the two sides connect
+
+- The Vite dev server sends every `/api/*` request to
+  `http://127.0.0.1:5000`. This avoids CORS setup during development.
+- The footer still shows the result of `GET /api/health` as `API online`,
+  `API offline` or `API checking`.
+- The frontend keeps the JWT in `localStorage` under
+  `eventsphere.auth.token`. On page load it calls `GET /api/auth/me` to
+  restore the session. An invalid or expired token is removed.
+- To point the frontend at a different API host, set `VITE_API_URL` in
+  `frontend/.env`, and add that origin to `CLIENT_ORIGIN` in `backend/.env`.
+
+## What is still demo-only or limited
+
+- All 8 events, categories, organizers and contact emails in
+  `frontend/src/data/events.js` are sample data. They do not come from a
+  database or API. Search and category filters still run in the browser.
+- The Register Now button on the event detail page still shows a notice.
+  There is no booking or payment yet.
+- Organizer applications can be sent and viewed. Admin review has no UI yet.
+  An operator approves applications with SQL. Organizer event APIs exist,
+  but the organizer dashboard UI comes in a later stage.
+- Events created by organizers are not merged into the frontend discovery
+  pages yet. Those pages still show the 8 demo events.
+- There is no email verification, password reset, refresh token or logout on
+  the server. Logout clears the token in the browser.
+- The API has no rate limiting on login or registration yet.
+- The token is kept in `localStorage`, so any script injection on the page
+  could read it. An httpOnly cookie would be stronger and needs a CSRF plan.
+- There is no phone or email based account recovery.
+
+## Roadmap
+
+| Stage | Focus | State |
+| --- | --- | --- |
+| 1 | Project foundation and base API | Complete |
+| 2 | Discovery UI: events, categories, search, detail view | Complete |
+| 3 | PostgreSQL schema, accounts, JWT auth, organizer applications | Complete |
+| 4 | Booking flow, organizer dashboards and analytics | Next |
+
+## Scripts reference
+
+From the project root:
+
+| Script | Action |
+| --- | --- |
+| `npm run install:all` | Install frontend and backend dependencies |
+| `npm run dev:frontend` | Start the Vite dev server |
+| `npm run dev:backend` | Start the API with file watching |
+| `npm run build:frontend` | Build the frontend for production |
+| `npm run start:backend` | Start the API without file watching |
+| `npm run db:migrate` | Apply new database migrations |
+| `npm run db:check` | Check the database schema |
+| `npm run check --prefix backend` | Syntax-check every backend source file |

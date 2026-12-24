@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" role="img" aria-label="Event image unavailable">
+  <defs>
+    <linearGradient id="es-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="0.55" stop-color="#1a1f45"/>
+      <stop offset="1" stop-color="#3d2bb8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="750" fill="url(#es-bg)"/>
+  <circle cx="1020" cy="110" r="250" fill="#6d4aff" opacity="0.32"/>
+  <circle cx="130" cy="670" r="230" fill="#ff6b5e" opacity="0.24"/>
+  <g transform="translate(600 335)" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-linecap="round" stroke-linejoin="round">
+    <circle r="84" stroke-width="8"/>
+    <path d="M-48 0c16-24 32-36 48-36s32 12 48 36c-16 24-32 36-48 36s-32-12-48-36Z" stroke-width="7"/>
+    <circle r="14" fill="#ffffff" stroke="none"/>
+  </g>
+  <text x="600" y="485" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="46" font-weight="700" fill="#ffffff">EventSphere</text>
+  <text x="600" y="535" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="24" fill="#c9c4ff">Event image unavailable</text>
+</svg>
