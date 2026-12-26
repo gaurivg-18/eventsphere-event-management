@@ -33,5 +33,8 @@ Thumbs.db
 # Runtime data
 tmp/
 temp/
+
+# Uploaded event images (generated at runtime)
+backend/uploads/
 # Freebuff configuration
 .freebuff/

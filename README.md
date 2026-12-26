@@ -6,11 +6,11 @@ events. The interface is premium and image-rich: large hero banners, event
 cover photographs, category imagery, attractive event cards and responsive
 layouts.
 
-> **Status: Stage 3 — PostgreSQL and secure authentication.** The discovery
-> UI from Stage 2 is unchanged. Accounts now work: registration, login, JWT
-> sessions, protected routes and participant organizer applications are backed
-> by PostgreSQL. Event listings are still demo data, and booking and admin
-> review tools are not implemented yet.
+> **Status: Stage 4D — Secure event image uploads.** The discovery
+> UI from Stage 2 is unchanged. Accounts, organizer applications and
+> organizer event APIs work on PostgreSQL. Organizers can now upload a
+> cover image for their own events. Event listings are still demo data,
+> and booking and admin review tools are not implemented yet.
 
 ---
 
@@ -76,13 +76,16 @@ eventsphere/
         │   └── check.js        # Verifies tables, constraints and indexes
         ├── lib/
         │   ├── validation.js   # Form, event and date validators
-        │   └── events.js       # Category ids and event response shapes
+        │   ├── events.js       # Category ids and event response shapes
+        │   └── uploads.js      # Image type checks, safe save and safe remove
         ├── middleware/auth.js  # JWT check, DB user load, role gate
         └── routes/
             ├── auth.js          # /api/auth/register, login, me
             ├── organizer.js     # /api/organizer/apply, application
-            ├── organizerEvents.js # /api/organizer/events CRUD
+            ├── organizerEvents.js # /api/organizer/events CRUD and image upload
             └── events.js        # Public /api/events list and detail
+    └── uploads/                 # Generated event images (not committed)
+        └── events/
 ```
 
 Frontend and backend are separate packages. Each one runs on its own.
@@ -222,7 +225,8 @@ Indexes and rules:
 | `GET` | `/api/organizer/events/:id` | Bearer token, organizer role | One own event. Other organizers get `404` |
 | `POST` | `/api/organizer/events` | Bearer token, organizer role | Create an event. `status` defaults to `draft` |
 | `PATCH` | `/api/organizer/events/:id` | Bearer token, organizer role | Partial update of an own event |
-| `DELETE` | `/api/organizer/events/:id` | Bearer token, organizer role | Delete an own event |
+| `POST` | `/api/organizer/events/:id/image` | Bearer token, organizer role | Upload or replace the cover image of an own event |
+| `DELETE` | `/api/organizer/events/:id` | Bearer token, organizer role | Delete an own event and its uploaded image |
 
 Rules:
 
@@ -241,6 +245,57 @@ Rules:
   trusted.
 - `authorizeRoles(...roles)` is a reusable role gate. Organizer apply uses
   `authorizeRoles('participant')`.
+
+### Event image uploads
+
+`POST /api/organizer/events/:id/image` sends the image as a **raw request body**.
+It does not use multipart form data.
+
+- **Auth:** Bearer token of an organizer. A participant or admin gets `403`.
+- **Ownership:** only the organizer who owns the event can upload. Another
+  organizer gets `404`, and so does a missing event.
+- **Formats:** JPEG (`image/jpeg`), PNG (`image/png`) and WebP (`image/webp`).
+- **Size limit:** 2 MB. A larger body returns `413`.
+- **Body:** the raw bytes of the image. The `Content-Type` header must match the
+  real file format. Send no `Content-Type`, or a wrong one, and the request is
+  rejected with `415` (unsupported type) or `400` (type does not match bytes).
+- **Names:** the server makes a random file name. It ignores any file name in
+  the request. Files are stored in `backend/uploads/events/`.
+- **Response:** `200 { "event": updatedEvent }`. The `image` and `imageLarge`
+  fields hold the new path.
+- **Replace:** a new upload replaces the old file. The old file is removed
+  after the database update succeeds.
+- **Errors:** empty or malformed images return `400`. The API returns the same
+  safe shape as other routes: `{ "error": "..." }`.
+
+Example upload with PowerShell:
+
+```powershell
+$token = "<your organizer token>"
+$file = "C:\path\to\cover.jpg"
+Invoke-WebRequest -Method Post `
+  -Uri "http://127.0.0.1:5000/api/organizer/events/1/image" `
+  -Headers @{ Authorization = "Bearer $token" } `
+  -ContentType "image/jpeg" `
+  -InFile $file
+```
+
+Use `image/png` or `image/webp` for other formats. Keep the token out of files
+and chat.
+
+Uploaded images are served from the API at `/uploads/events/<random-name>.<ext>`.
+For example, an event response holds `"image": "/uploads/events/<name>.jpg"`.
+The Vite dev server sends `/uploads/*` to `http://127.0.0.1:5000`, so the same
+path works in the frontend during development. The `/uploads` folder is the
+only backend folder the API serves over HTTP.
+
+Upload limits:
+
+- There is no rate limiting on uploads yet.
+- The server checks the file signature and basic structure only. It does not
+  fully decode the image and does not scan files for malware.
+- Only `/uploads/events/` files made by the server can be removed. Other paths
+  are ignored.
 
 ## Roles and account experience
 
@@ -317,7 +372,9 @@ to trusted operators.
   pages yet. Those pages still show the 8 demo events.
 - There is no email verification, password reset, refresh token or logout on
   the server. Logout clears the token in the browser.
-- The API has no rate limiting on login or registration yet.
+- The API has no rate limiting on login, registration or image uploads yet.
+- Image uploads use basic signature and structure checks only. There is no
+  full image decoding and no malware scan.
 - The token is kept in `localStorage`, so any script injection on the page
   could read it. An httpOnly cookie would be stronger and needs a CSRF plan.
 - There is no phone or email based account recovery.
@@ -329,7 +386,7 @@ to trusted operators.
 | 1 | Project foundation and base API | Complete |
 | 2 | Discovery UI: events, categories, search, detail view | Complete |
 | 3 | PostgreSQL schema, accounts, JWT auth, organizer applications | Complete |
-| 4 | Booking flow, organizer dashboards and analytics | Next |
+| 4 | Booking flow, organizer dashboards and analytics | In progress: organizer event APIs and image uploads are complete |
 
 ## Scripts reference
 

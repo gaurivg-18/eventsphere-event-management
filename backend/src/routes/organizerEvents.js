@@ -3,6 +3,13 @@ import { query } from '../db/pool.js';
 import { authenticate, authorizeRoles } from '../middleware/auth.js';
 import { toOrganizerEvent } from '../lib/events.js';
 import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  MAX_IMAGE_BYTES,
+  removeUploadedImage,
+  saveEventImage,
+  validateImageUpload,
+} from '../lib/uploads.js';
+import {
   isPlainObject,
   normalizeText,
   parseEventDate,
@@ -23,6 +30,14 @@ const MAX_BIGINT = 9223372036854775807n;
 // The role is read from the database by authenticate(), never from the token
 // body or the request. Ownership is checked with organizer_id = req.user.id.
 router.use(authenticate, authorizeRoles('organizer'));
+
+// The raw image parser runs only after authentication and the organizer role
+// check above, and only for the supported image content types. Other content
+// types are not read, so the route can reject them without buffering a body.
+const imageBodyParser = express.raw({
+  type: ALLOWED_IMAGE_MIME_TYPES,
+  limit: MAX_IMAGE_BYTES,
+});
 
 // Only the organizer's own event columns are selected. User email, password
 // hash and id are never selected, so they cannot leak into a response.
@@ -81,6 +96,19 @@ function readDateField(raw, label) {
 
 function toMillis(value) {
   return value instanceof Date ? value.getTime() : Date.parse(value);
+}
+
+// Removes an old or failed upload without changing the API result. A cleanup
+// problem is logged, because the database change has already succeeded.
+async function removeFileQuietly(publicPath) {
+  try {
+    await removeUploadedImage(publicPath);
+  } catch (error) {
+    console.error(
+      '[EventSphere API] Could not remove uploaded image:',
+      error?.code || error?.message || 'unknown error'
+    );
+  }
 }
 
 async function loadOwnEvent(eventId, organizerId) {
@@ -317,7 +345,69 @@ router.patch('/:id', async (req, res, next) => {
   }
 });
 
+// POST /api/organizer/events/:id/image
+// Raw image body with a supported image Content-Type. Saves a new random file,
+// stores its path, then removes the previous upload when there is one.
+router.post('/:id/image', imageBodyParser, async (req, res, next) => {
+  const eventId = readEventId(req.params.id);
+  if (!eventId) {
+    return res.status(400).json({ error: 'Event ID must be a positive whole number.' });
+  }
+
+  try {
+    const existing = await loadOwnEvent(eventId, req.user.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Event not found.' });
+    }
+
+    const check = validateImageUpload(req.body, req.get('content-type'));
+    if (!check.ok) {
+      return res.status(check.status).json({ error: check.error });
+    }
+
+    let newPath;
+    try {
+      newPath = await saveEventImage(check.buffer, check.format);
+    } catch (error) {
+      return next(error);
+    }
+
+    let updatedId;
+    try {
+      const { rows } = await query(
+        `UPDATE events
+         SET image_path = $1
+         WHERE id = $2 AND organizer_id = $3
+         RETURNING id`,
+        [newPath, eventId, req.user.id]
+      );
+
+      if (rows.length === 0) {
+        await removeFileQuietly(newPath);
+        return res.status(404).json({ error: 'Event not found.' });
+      }
+      updatedId = BigInt(rows[0].id).toString();
+    } catch (error) {
+      // The database kept the old path. Remove the new file to avoid an orphan.
+      await removeFileQuietly(newPath);
+      return next(error);
+    }
+
+    const row = await loadOwnEvent(updatedId, req.user.id);
+
+    // The new path is stored. A failed cleanup of the old image is only logged.
+    if (existing.image_path && existing.image_path !== newPath) {
+      await removeFileQuietly(existing.image_path);
+    }
+
+    return res.json({ event: toOrganizerEvent(row) });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 // DELETE /api/organizer/events/:id
+// The uploaded image is removed only after the database row is gone.
 router.delete('/:id', async (req, res, next) => {
   const eventId = readEventId(req.params.id);
   if (!eventId) {
@@ -326,12 +416,16 @@ router.delete('/:id', async (req, res, next) => {
 
   try {
     const { rows } = await query(
-      'DELETE FROM events WHERE id = $1 AND organizer_id = $2 RETURNING id',
+      'DELETE FROM events WHERE id = $1 AND organizer_id = $2 RETURNING id, image_path',
       [eventId, req.user.id]
     );
 
     if (rows.length === 0) {
       return res.status(404).json({ error: 'Event not found.' });
+    }
+
+    if (rows[0].image_path) {
+      await removeFileQuietly(rows[0].image_path);
     }
 
     return res.json({ success: true, id: Number(rows[0].id) });

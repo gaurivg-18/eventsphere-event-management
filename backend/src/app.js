@@ -5,6 +5,7 @@ import authRoutes from './routes/auth.js';
 import organizerRoutes from './routes/organizer.js';
 import organizerEventsRoutes from './routes/organizerEvents.js';
 import eventsRoutes from './routes/events.js';
+import { uploadsRoot } from './lib/uploads.js';
 
 const app = express();
 
@@ -58,6 +59,23 @@ app.get('/api/health', async (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Uploaded event images. Only the uploads folder is exposed, never other
+// backend folders. If the folder does not exist yet, static() calls next()
+// and the request falls through to the JSON 404 handler.
+app.use(
+  '/uploads',
+  express.static(uploadsRoot, {
+    index: false,
+    dotfiles: 'deny',
+    redirect: false,
+    fallthrough: true,
+    maxAge: '7d',
+    setHeaders(res) {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  })
+);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/organizer/events', organizerEventsRoutes);
