@@ -7,6 +7,7 @@ export default function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirm',
+  confirmTone = 'danger',
   busy = false,
   busyLabel = 'Deleting…',
   error = '',
@@ -76,7 +77,12 @@ export default function ConfirmDialog({
           >
             Cancel
           </button>
-          <button type="button" className="btn btn--danger" onClick={onConfirm} disabled={busy}>
+          <button
+            type="button"
+            className={`btn btn--${confirmTone}`}
+            onClick={onConfirm}
+            disabled={busy}
+          >
             {busy ? busyLabel : confirmLabel}
           </button>
         </div>

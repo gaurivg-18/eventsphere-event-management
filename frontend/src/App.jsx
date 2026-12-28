@@ -12,7 +12,9 @@ import MyBookings from './pages/MyBookings.jsx';
 import OrganizerDashboard from './pages/OrganizerDashboard.jsx';
 import OrganizerEventNew from './pages/OrganizerEventNew.jsx';
 import OrganizerEventEdit from './pages/OrganizerEventEdit.jsx';
+import AdminDashboard from './pages/AdminDashboard.jsx';
 import OrganizerOnly from './components/OrganizerOnly.jsx';
+import AdminOnly from './components/AdminOnly.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 import { parseHash } from './lib/router.js';
 import { checkApiHealth } from './lib/api.js';
@@ -121,6 +123,17 @@ export default function App() {
       <OrganizerOnly>
         <OrganizerEventEdit key={route.eventId} eventId={route.eventId} onNotice={showToast} />
       </OrganizerOnly>
+    );
+  } else if (route.page === 'admin') {
+    content = (
+      <AdminOnly>
+        <AdminDashboard
+          key={`${route.section || 'overview'}|${route.applicationId || ''}|${auth.user?.id || ''}`}
+          section={route.section || 'overview'}
+          applicationId={route.applicationId || null}
+          onNotice={showToast}
+        />
+      </AdminOnly>
     );
   } else {
     content = <Home />;

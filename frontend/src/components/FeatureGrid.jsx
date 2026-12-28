@@ -54,6 +54,12 @@ const ROADMAP = [
     detail: 'Database-driven discovery, event registration and My Bookings.',
     state: 'done',
   },
+  {
+    stage: 'Stage 6',
+    title: 'Admin dashboard',
+    detail: 'Organizer application review, user roles and event management.',
+    state: 'done',
+  },
 ];
 
 const STATE_LABEL = { done: 'Complete', next: 'Next', planned: 'Planned' };
@@ -67,9 +73,10 @@ export default function FeatureGrid() {
             <p className="eyebrow">About EventSphere</p>
             <h2 id="about-title">One place to discover, host and celebrate</h2>
             <p className="about-lead">
-              EventSphere is an event management portal for attendees and
-              organizers. It brings event discovery, registration and event
-              management into a single, visual experience.
+              EventSphere is an event management portal for attendees,
+              organizers and admins. It brings event discovery, registration,
+              event management and platform administration into a single,
+              visual experience.
             </p>
             <p className="about-note">
               Published events come from EventSphere organizers. Participants

@@ -156,3 +156,83 @@ export function uploadEventImage(token, eventId, file, contentType) {
     contentType,
   });
 }
+
+// Admin APIs. The server checks the admin role from the database on every call.
+export function fetchAdminOverview(token) {
+  return request('/api/admin/overview', { token });
+}
+
+export function fetchAdminApplications(token, status = 'all') {
+  const params = new URLSearchParams();
+  if (status && status !== 'all') params.set('status', status);
+  const search = params.toString();
+  return request(`/api/admin/applications${search ? `?${search}` : ''}`, { token });
+}
+
+export function fetchAdminApplication(token, applicationId) {
+  return request(`/api/admin/applications/${encodeURIComponent(applicationId)}`, { token });
+}
+
+export function approveOrganizerApplication(token, applicationId) {
+  return request(`/api/admin/applications/${encodeURIComponent(applicationId)}/approve`, {
+    method: 'POST',
+    token,
+  });
+}
+
+export function rejectOrganizerApplication(token, applicationId) {
+  return request(`/api/admin/applications/${encodeURIComponent(applicationId)}/reject`, {
+    method: 'POST',
+    token,
+  });
+}
+
+export function fetchAdminUsers(token, { q = '', role = '', page = 1, limit = 10 } = {}) {
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (role && role !== 'all') params.set('role', role);
+  params.set('page', String(page));
+  params.set('limit', String(limit));
+  return request(`/api/admin/users?${params.toString()}`, { token });
+}
+
+export function updateAdminUserRole(token, userId, role) {
+  return request(`/api/admin/users/${encodeURIComponent(userId)}/role`, {
+    method: 'PATCH',
+    body: { role },
+    token,
+  });
+}
+
+export function fetchAdminEvents(
+  token,
+  { q = '', category = '', status = '', organizer = '', page = 1, limit = 10 } = {}
+) {
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (category && category !== 'all') params.set('category', category);
+  if (status && status !== 'all') params.set('status', status);
+  if (organizer) params.set('organizer', organizer);
+  params.set('page', String(page));
+  params.set('limit', String(limit));
+  return request(`/api/admin/events?${params.toString()}`, { token });
+}
+
+export function fetchAdminEvent(token, eventId) {
+  return request(`/api/admin/events/${encodeURIComponent(eventId)}`, { token });
+}
+
+export function updateAdminEventStatus(token, eventId, status) {
+  return request(`/api/admin/events/${encodeURIComponent(eventId)}/status`, {
+    method: 'PATCH',
+    body: { status },
+    token,
+  });
+}
+
+export function deleteAdminEvent(token, eventId) {
+  return request(`/api/admin/events/${encodeURIComponent(eventId)}`, {
+    method: 'DELETE',
+    token,
+  });
+}

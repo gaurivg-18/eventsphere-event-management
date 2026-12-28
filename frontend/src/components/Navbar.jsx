@@ -40,6 +40,7 @@ export default function Navbar({ currentPage, onNotice }) {
     if (
       currentPage === 'account' ||
       currentPage === 'my-bookings' ||
+      currentPage === 'admin' ||
       String(currentPage).startsWith('organizer')
     ) {
       window.location.hash = '#/';
@@ -53,13 +54,19 @@ export default function Navbar({ currentPage, onNotice }) {
           { label: 'Dashboard', href: '#/organizer', page: 'organizer' },
           ...NAV_LINKS.slice(2),
         ]
-      : user?.role === 'participant'
+      : user?.role === 'admin'
         ? [
             ...NAV_LINKS.slice(0, 2),
-            { label: 'My Bookings', href: '#/my-bookings', page: 'my-bookings' },
+            { label: 'Admin Dashboard', href: '#/admin', page: 'admin' },
             ...NAV_LINKS.slice(2),
           ]
-        : NAV_LINKS;
+        : user?.role === 'participant'
+          ? [
+              ...NAV_LINKS.slice(0, 2),
+              { label: 'My Bookings', href: '#/my-bookings', page: 'my-bookings' },
+              ...NAV_LINKS.slice(2),
+            ]
+          : NAV_LINKS;
 
   function isActivePage(page) {
     if (!page) return false;

@@ -21,6 +21,11 @@ function sanitizeNext(value) {
 //   #/organizer               organizer dashboard (organizer role only)
 //   #/organizer/events/new    create event page (organizer role only)
 //   #/organizer/events/:id/edit  edit event page (organizer role only)
+//   #/admin                   admin dashboard overview (admin role only)
+//   #/admin/applications      admin organizer applications
+//   #/admin/applications/:id  admin application details
+//   #/admin/users             admin user management
+//   #/admin/events            admin event management
 //   #categories, #about       home page scrolled to a section
 export function parseHash(hash) {
   const clean = String(hash || '').replace(/^#/, '');
@@ -90,6 +95,27 @@ export function parseHash(hash) {
         eventId: null,
         scrollTo: null,
       };
+    }
+
+    if (parts[0] === 'admin') {
+      const adminRoute = (section, applicationId = null) => ({
+        page: 'admin',
+        query: '',
+        category: 'all',
+        eventId: null,
+        scrollTo: null,
+        section,
+        applicationId,
+      });
+
+      if (parts.length === 1) return adminRoute('overview');
+      if (parts[1] === 'applications' && parts.length === 2) return adminRoute('applications');
+      if (parts[1] === 'applications' && parts[2] && parts.length === 3) {
+        return adminRoute('application', decodeURIComponent(parts[2]));
+      }
+      if (parts[1] === 'users' && parts.length === 2) return adminRoute('users');
+      if (parts[1] === 'events' && parts.length === 2) return adminRoute('events');
+      return adminRoute('overview');
     }
 
     if (parts[0] === 'organizer') {

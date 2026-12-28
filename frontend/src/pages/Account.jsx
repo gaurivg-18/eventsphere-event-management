@@ -18,7 +18,7 @@ const ROLE_COPY = {
   admin: {
     label: 'Admin',
     title: 'Admin account',
-    text: 'Admin review tools for organizer applications arrive in a later stage.',
+    text: 'Review organizer applications and manage users and events from the admin dashboard.',
   },
 };
 
@@ -157,7 +157,10 @@ function OrganizerApplicationPanel({ token, onNotice, onSessionExpired }) {
         <div className="status-card status-card--approved" role="status">
           <strong>Application approved</strong>
           <p>Organization: {application.organizationName}</p>
-          <p>Your organizer access is active. Your organizer dashboard is available after your role is approved.</p>
+          <p>
+            Your organizer access is active. Log out and log in again if the organizer
+            dashboard link is not visible yet.
+          </p>
         </div>
       )}
 
@@ -318,6 +321,14 @@ function AccountView({ user, token, onNotice, onLogout }) {
                     <div className="notice-actions">
                       <a className="btn btn--primary" href="#/organizer">
                         Open organizer dashboard
+                        <ArrowRightIcon width={17} height={17} />
+                      </a>
+                    </div>
+                  )}
+                  {user.role === 'admin' && (
+                    <div className="notice-actions">
+                      <a className="btn btn--primary" href="#/admin">
+                        Open admin dashboard
                         <ArrowRightIcon width={17} height={17} />
                       </a>
                     </div>
