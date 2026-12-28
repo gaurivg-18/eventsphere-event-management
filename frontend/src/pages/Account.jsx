@@ -13,7 +13,7 @@ const ROLE_COPY = {
   organizer: {
     label: 'Organizer',
     title: 'Organizer account',
-    text: 'Your organizer access is approved. Event creation and attendee tools arrive in the next stage.',
+    text: 'Your organizer access is approved. Create and manage your events from the organizer dashboard.',
   },
   admin: {
     label: 'Admin',
@@ -157,7 +157,7 @@ function OrganizerApplicationPanel({ token, onNotice, onSessionExpired }) {
         <div className="status-card status-card--approved" role="status">
           <strong>Application approved</strong>
           <p>Organization: {application.organizationName}</p>
-          <p>Your organizer access is active. Organizer tools arrive in a later stage.</p>
+          <p>Your organizer access is active. Your organizer dashboard is available after your role is approved.</p>
         </div>
       )}
 
@@ -297,6 +297,14 @@ function AccountView({ user, token, onNotice, onLogout }) {
                       The role comes from the database. The frontend cannot change it.
                     </p>
                   </div>
+                  {user.role === 'organizer' && (
+                    <div className="notice-actions">
+                      <a className="btn btn--primary" href="#/organizer">
+                        Open organizer dashboard
+                        <ArrowRightIcon width={17} height={17} />
+                      </a>
+                    </div>
+                  )}
                 </div>
               )}
 

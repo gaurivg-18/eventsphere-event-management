@@ -37,9 +37,27 @@ export default function Navbar({ currentPage, onNotice }) {
     setMenuOpen(false);
     logout();
     onNotice('You are logged out.');
-    if (currentPage === 'account') {
+    if (currentPage === 'account' || String(currentPage).startsWith('organizer')) {
       window.location.hash = '#/';
     }
+  }
+
+  const links =
+    user?.role === 'organizer'
+      ? [
+          ...NAV_LINKS.slice(0, 2),
+          { label: 'Dashboard', href: '#/organizer', page: 'organizer' },
+          ...NAV_LINKS.slice(2),
+        ]
+      : NAV_LINKS;
+
+  function isActivePage(page) {
+    if (!page) return false;
+    if (page === currentPage) return true;
+    return (
+      page === 'organizer' &&
+      (currentPage === 'organizer-new' || currentPage === 'organizer-edit')
+    );
   }
 
   return (
@@ -67,11 +85,11 @@ export default function Navbar({ currentPage, onNotice }) {
           className={`site-nav${menuOpen ? ' is-open' : ''}`}
           aria-label="Main navigation"
         >
-          {NAV_LINKS.map((link) => (
+          {links.map((link) => (
             <a
               key={link.label}
               href={link.href}
-              className={link.page && link.page === currentPage ? 'is-active' : undefined}
+              className={isActivePage(link.page) ? 'is-active' : undefined}
               onClick={(event) => handleNavClick(event, link.href)}
             >
               {link.label}

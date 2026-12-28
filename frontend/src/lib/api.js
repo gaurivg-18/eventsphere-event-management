@@ -9,9 +9,21 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, token } = {}) {
+async function request(path, { method = 'GET', body, token, contentType } = {}) {
   const headers = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  let requestBody;
+
+  if (body !== undefined) {
+    if (contentType) {
+      // Raw body, for example image bytes. The caller sets the Content-Type.
+      headers['Content-Type'] = contentType;
+      requestBody = body;
+    } else {
+      headers['Content-Type'] = 'application/json';
+      requestBody = JSON.stringify(body);
+    }
+  }
+
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response;
@@ -19,7 +31,7 @@ async function request(path, { method = 'GET', body, token } = {}) {
     response = await fetch(`${API_BASE}${path}`, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: requestBody,
     });
   } catch {
     throw new ApiError('Cannot reach the server. Check that the backend is running.', 0);
@@ -65,4 +77,44 @@ export function applyAsOrganizer(token, payload) {
 
 export function fetchOrganizerApplication(token) {
   return request('/api/organizer/application', { token });
+}
+
+// Organizer event APIs. Ownership always comes from the Bearer token on the
+// server. No organizer id is sent by the frontend.
+export function fetchOrganizerEvents(token) {
+  return request('/api/organizer/events', { token });
+}
+
+export function fetchOrganizerEvent(token, eventId) {
+  return request(`/api/organizer/events/${encodeURIComponent(eventId)}`, { token });
+}
+
+export function createOrganizerEvent(token, payload) {
+  return request('/api/organizer/events', { method: 'POST', body: payload, token });
+}
+
+export function updateOrganizerEvent(token, eventId, payload) {
+  return request(`/api/organizer/events/${encodeURIComponent(eventId)}`, {
+    method: 'PATCH',
+    body: payload,
+    token,
+  });
+}
+
+export function deleteOrganizerEvent(token, eventId) {
+  return request(`/api/organizer/events/${encodeURIComponent(eventId)}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+// Sends the raw image bytes, not multipart form data. The Content-Type must
+// match the real image format (image/jpeg, image/png or image/webp).
+export function uploadEventImage(token, eventId, file, contentType) {
+  return request(`/api/organizer/events/${encodeURIComponent(eventId)}/image`, {
+    method: 'POST',
+    body: file,
+    token,
+    contentType,
+  });
 }

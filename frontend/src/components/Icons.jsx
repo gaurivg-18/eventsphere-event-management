@@ -87,3 +87,28 @@ export function InfoIcon(props) {
     </Svg>
   );
 }
+
+export function PlusIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </Svg>
+  );
+}
+
+export function EditIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M4 20h4l10-10-4-4L4 16v4Z" />
+      <path d="m13.5 6.5 4 4" />
+    </Svg>
+  );
+}
+
+export function TrashIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+    </Svg>
+  );
+}

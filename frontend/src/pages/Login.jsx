@@ -11,10 +11,10 @@ export default function Login({ next = '/account', onNotice }) {
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // A signed-in user does not need the login form.
+  // A signed-in user does not need the login form. Keep the original target.
   useEffect(() => {
-    if (user) window.location.replace('#/account');
-  }, [user]);
+    if (user) window.location.replace(`#${next}`);
+  }, [user, next]);
 
   async function handleSubmit(event) {
     event.preventDefault();

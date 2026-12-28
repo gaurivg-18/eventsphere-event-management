@@ -15,10 +15,10 @@ export default function Register({ next = '/account', onNotice }) {
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // A signed-in user does not need the registration form.
+  // A signed-in user does not need the registration form. Keep the original target.
   useEffect(() => {
-    if (user) window.location.replace('#/account');
-  }, [user]);
+    if (user) window.location.replace(`#${next}`);
+  }, [user, next]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -204,7 +204,7 @@ export default function Register({ next = '/account', onNotice }) {
                 </li>
                 <li>
                   <strong>Wait for review.</strong> An admin reviews each application.
-                  Organizer tools arrive in a later stage.
+                  Approved organizers can then use the organizer dashboard.
                 </li>
               </ol>
             </aside>

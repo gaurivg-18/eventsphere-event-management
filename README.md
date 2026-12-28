@@ -6,11 +6,13 @@ events. The interface is premium and image-rich: large hero banners, event
 cover photographs, category imagery, attractive event cards and responsive
 layouts.
 
-> **Status: Stage 4D — Secure event image uploads.** The discovery
-> UI from Stage 2 is unchanged. Accounts, organizer applications and
-> organizer event APIs work on PostgreSQL. Organizers can now upload a
-> cover image for their own events. Event listings are still demo data,
-> and booking and admin review tools are not implemented yet.
+> **Status: Stage 4E — Organizer dashboard and event management UI.**
+> The discovery UI from Stage 2 is unchanged. Accounts, organizer
+> applications, organizer event APIs and secure image uploads work on
+> PostgreSQL. Approved organizers can open a dashboard at `#/organizer`
+> to create, edit and delete their own events and upload cover images.
+> Public event listings are still demo data, and booking and admin review
+> tools are not implemented yet.
 
 ---
 
@@ -45,7 +47,8 @@ eventsphere/
 │       ├── context/AuthContext.jsx  # Session state, login, register, logout
 │       ├── data/events.js      # Demo events and categories
 │       ├── lib/
-│       │   ├── api.js          # Fetch wrapper and auth API calls
+│       │   ├── api.js          # Fetch wrapper, auth and organizer event calls
+│       │   ├── eventForm.js    # Event form rules, dates and image checks
 │       │   ├── filterEvents.js # Search and category filter
 │       │   ├── format.js       # Date, time and name helpers
 │       │   └── router.js       # Hash route parser
@@ -55,10 +58,15 @@ eventsphere/
 │       │   ├── EventDetail.jsx
 │       │   ├── Login.jsx
 │       │   ├── Register.jsx
-│       │   └── Account.jsx     # Protected page with organizer application
+│       │   ├── Account.jsx     # Protected page with organizer application
+│       │   ├── OrganizerDashboard.jsx  # #/organizer event management list
+│       │   ├── OrganizerEventNew.jsx   # #/organizer/events/new
+│       │   └── OrganizerEventEdit.jsx  # #/organizer/events/:id/edit
 │       ├── components/         # Navbar, Hero, CategoryGrid, EventCard,
 │       │                       # FeaturedEvents, FeatureGrid (about),
-│       │                       # SmartImage, Footer, Toast, Brand, Icons
+│       │                       # SmartImage, Footer, Toast, Brand, Icons,
+│       │                       # ConfirmDialog, OrganizerOnly,
+│       │                       # OrganizerEventForm
 │       └── styles/global.css
 └── backend/                    # Express API
     ├── .env.example
@@ -344,7 +352,36 @@ to trusted operators.
 | `#/login` | Login page (redirects to the account page when signed in) |
 | `#/register` | Registration page |
 | `#/account` | Protected account page. Guests are sent to `#/login` |
+| `#/organizer` | Organizer dashboard. Organizer role only |
+| `#/organizer/events/new` | Create event form. Organizer role only |
+| `#/organizer/events/:id/edit` | Edit event form. Organizer role only |
 | `#categories`, `#about` | Home sections (scroll targets) |
+
+## Organizer dashboard
+
+The organizer pages use the token from AuthContext for every API call.
+The backend still checks the role and ownership on each request.
+
+- **`#/organizer`** loads `GET /api/organizer/events` and shows the
+  organizer's own events with total, published and draft counts.
+- **`#/organizer/events/new`** creates an event with
+  `POST /api/organizer/events`. The default status is draft.
+- **`#/organizer/events/:id/edit`** loads `GET /api/organizer/events/:id`,
+  saves changes with `PATCH /api/organizer/events/:id` and can replace
+  the cover image.
+- **Delete** asks for confirmation first, then calls
+  `DELETE /api/organizer/events/:id`. The event leaves the list only
+  after the server confirms the deletion.
+- **Cover image** is optional. The browser checks the file type, size
+  and file signature before upload. The event is created or updated first.
+  Then the raw file bytes go to `POST /api/organizer/events/:id/image`
+  with a matching `Content-Type` header. If the upload fails, the page
+  says that the event was saved and offers a retry button.
+- **Access:** guests are sent to login with the original destination in
+  `next`. Participants and admins see an access message instead of the
+  dashboard. The backend returns `403` for non-organizers.
+- **Images:** event thumbnails use SmartImage, so a missing image falls
+  back to the local placeholder.
 
 ## How the two sides connect
 
@@ -366,8 +403,8 @@ to trusted operators.
 - The Register Now button on the event detail page still shows a notice.
   There is no booking or payment yet.
 - Organizer applications can be sent and viewed. Admin review has no UI yet.
-  An operator approves applications with SQL. Organizer event APIs exist,
-  but the organizer dashboard UI comes in a later stage.
+  An operator approves applications with SQL. Approved organizers can use
+  the organizer dashboard to manage their events.
 - Events created by organizers are not merged into the frontend discovery
   pages yet. Those pages still show the 8 demo events.
 - There is no email verification, password reset, refresh token or logout on
@@ -386,7 +423,7 @@ to trusted operators.
 | 1 | Project foundation and base API | Complete |
 | 2 | Discovery UI: events, categories, search, detail view | Complete |
 | 3 | PostgreSQL schema, accounts, JWT auth, organizer applications | Complete |
-| 4 | Booking flow, organizer dashboards and analytics | In progress: organizer event APIs and image uploads are complete |
+| 4 | Booking flow, organizer dashboards and analytics | In progress: organizer event APIs, image uploads and organizer dashboard UI are complete |
 
 ## Scripts reference
 

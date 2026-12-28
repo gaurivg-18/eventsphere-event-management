@@ -8,6 +8,10 @@ import EventDetail from './pages/EventDetail.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Account from './pages/Account.jsx';
+import OrganizerDashboard from './pages/OrganizerDashboard.jsx';
+import OrganizerEventNew from './pages/OrganizerEventNew.jsx';
+import OrganizerEventEdit from './pages/OrganizerEventEdit.jsx';
+import OrganizerOnly from './components/OrganizerOnly.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 import { EVENTS } from './data/events.js';
 import { parseHash } from './lib/router.js';
@@ -73,9 +77,10 @@ export default function App() {
     if (route.page === 'account' && !auth.user) {
       window.location.replace('#/login?next=%2Faccount');
     } else if ((route.page === 'login' || route.page === 'register') && auth.user) {
-      window.location.replace('#/account');
+      // Send the signed-in user back to the page that asked for login.
+      window.location.replace(`#${route.next || '/account'}`);
     }
-  }, [route.page, auth.status, auth.user]);
+  }, [route.page, route.next, auth.status, auth.user]);
 
   const selectedEvent = useMemo(
     () => (route.page === 'event' ? EVENTS.find((item) => item.id === route.eventId) || null : null),
@@ -100,6 +105,24 @@ export default function App() {
     content = <Register key={route.next} next={route.next} onNotice={showToast} />;
   } else if (route.page === 'account') {
     content = <Account onNotice={showToast} />;
+  } else if (route.page === 'organizer') {
+    content = (
+      <OrganizerOnly>
+        <OrganizerDashboard key={auth.user?.id || 'organizer'} onNotice={showToast} />
+      </OrganizerOnly>
+    );
+  } else if (route.page === 'organizer-new') {
+    content = (
+      <OrganizerOnly>
+        <OrganizerEventNew key={auth.user?.id || 'new'} onNotice={showToast} />
+      </OrganizerOnly>
+    );
+  } else if (route.page === 'organizer-edit') {
+    content = (
+      <OrganizerOnly>
+        <OrganizerEventEdit key={route.eventId} eventId={route.eventId} onNotice={showToast} />
+      </OrganizerOnly>
+    );
   } else {
     content = <Home />;
   }

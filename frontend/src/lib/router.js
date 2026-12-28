@@ -17,6 +17,9 @@ function sanitizeNext(value) {
 //   #/login?next=/account     login
 //   #/register                registration
 //   #/account                 signed-in account (protected)
+//   #/organizer               organizer dashboard (organizer role only)
+//   #/organizer/events/new    create event page (organizer role only)
+//   #/organizer/events/:id/edit  edit event page (organizer role only)
 //   #categories, #about       home page scrolled to a section
 export function parseHash(hash) {
   const clean = String(hash || '').replace(/^#/, '');
@@ -76,6 +79,34 @@ export function parseHash(hash) {
         eventId: null,
         scrollTo: null,
       };
+    }
+
+    if (parts[0] === 'organizer') {
+      if (parts.length === 1) {
+        return { page: 'organizer', query: '', category: 'all', eventId: null, scrollTo: null };
+      }
+
+      if (parts[1] === 'events' && parts[2] === 'new' && parts.length === 3) {
+        return {
+          page: 'organizer-new',
+          query: '',
+          category: 'all',
+          eventId: null,
+          scrollTo: null,
+        };
+      }
+
+      if (parts[1] === 'events' && parts[2] && parts[3] === 'edit' && parts.length === 4) {
+        return {
+          page: 'organizer-edit',
+          query: '',
+          category: 'all',
+          eventId: decodeURIComponent(parts[2]),
+          scrollTo: null,
+        };
+      }
+
+      return { page: 'home', query: '', category: 'all', eventId: null, scrollTo: null };
     }
 
     return { page: 'home', query: '', category: 'all', eventId: null, scrollTo: null };
