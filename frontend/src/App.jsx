@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
 import Toast from './components/Toast.jsx';
@@ -8,12 +8,12 @@ import EventDetail from './pages/EventDetail.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Account from './pages/Account.jsx';
+import MyBookings from './pages/MyBookings.jsx';
 import OrganizerDashboard from './pages/OrganizerDashboard.jsx';
 import OrganizerEventNew from './pages/OrganizerEventNew.jsx';
 import OrganizerEventEdit from './pages/OrganizerEventEdit.jsx';
 import OrganizerOnly from './components/OrganizerOnly.jsx';
 import { useAuth } from './context/AuthContext.jsx';
-import { EVENTS } from './data/events.js';
 import { parseHash } from './lib/router.js';
 import { checkApiHealth } from './lib/api.js';
 
@@ -76,16 +76,13 @@ export default function App() {
 
     if (route.page === 'account' && !auth.user) {
       window.location.replace('#/login?next=%2Faccount');
+    } else if (route.page === 'my-bookings' && !auth.user) {
+      window.location.replace('#/login?next=%2Fmy-bookings');
     } else if ((route.page === 'login' || route.page === 'register') && auth.user) {
       // Send the signed-in user back to the page that asked for login.
       window.location.replace(`#${route.next || '/account'}`);
     }
   }, [route.page, route.next, auth.status, auth.user]);
-
-  const selectedEvent = useMemo(
-    () => (route.page === 'event' ? EVENTS.find((item) => item.id === route.eventId) || null : null),
-    [route]
-  );
 
   let content;
 
@@ -98,13 +95,15 @@ export default function App() {
       />
     );
   } else if (route.page === 'event') {
-    content = <EventDetail key={route.eventId} event={selectedEvent} />;
+    content = <EventDetail key={route.eventId} eventId={route.eventId} onNotice={showToast} />;
   } else if (route.page === 'login') {
     content = <Login key={route.next} next={route.next} onNotice={showToast} />;
   } else if (route.page === 'register') {
     content = <Register key={route.next} next={route.next} onNotice={showToast} />;
   } else if (route.page === 'account') {
     content = <Account onNotice={showToast} />;
+  } else if (route.page === 'my-bookings') {
+    content = <MyBookings key={auth.user?.id || 'my-bookings'} onNotice={showToast} />;
   } else if (route.page === 'organizer') {
     content = (
       <OrganizerOnly>

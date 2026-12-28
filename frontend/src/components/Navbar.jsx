@@ -37,7 +37,11 @@ export default function Navbar({ currentPage, onNotice }) {
     setMenuOpen(false);
     logout();
     onNotice('You are logged out.');
-    if (currentPage === 'account' || String(currentPage).startsWith('organizer')) {
+    if (
+      currentPage === 'account' ||
+      currentPage === 'my-bookings' ||
+      String(currentPage).startsWith('organizer')
+    ) {
       window.location.hash = '#/';
     }
   }
@@ -49,7 +53,13 @@ export default function Navbar({ currentPage, onNotice }) {
           { label: 'Dashboard', href: '#/organizer', page: 'organizer' },
           ...NAV_LINKS.slice(2),
         ]
-      : NAV_LINKS;
+      : user?.role === 'participant'
+        ? [
+            ...NAV_LINKS.slice(0, 2),
+            { label: 'My Bookings', href: '#/my-bookings', page: 'my-bookings' },
+            ...NAV_LINKS.slice(2),
+          ]
+        : NAV_LINKS;
 
   function isActivePage(page) {
     if (!page) return false;

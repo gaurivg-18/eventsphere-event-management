@@ -6,13 +6,14 @@ events. The interface is premium and image-rich: large hero banners, event
 cover photographs, category imagery, attractive event cards and responsive
 layouts.
 
-> **Status: Stage 4E — Organizer dashboard and event management UI.**
-> The discovery UI from Stage 2 is unchanged. Accounts, organizer
-> applications, organizer event APIs and secure image uploads work on
-> PostgreSQL. Approved organizers can open a dashboard at `#/organizer`
-> to create, edit and delete their own events and upload cover images.
-> Public event listings are still demo data, and booking and admin review
-> tools are not implemented yet.
+> **Status: Stage 5 — Participant experience.**
+> Home, Explore and Event Detail now show published events from
+> PostgreSQL. Search and category filters use the backend. Participants
+> can register for published, upcoming events, cancel a registration and
+> see their bookings at `#/my-bookings`. Organizer dashboard and event
+> management from Stage 4E are unchanged. Demo events are used only as a
+> fallback when the server cannot be reached. Payments, tickets and admin
+> review tools are not implemented yet.
 
 ---
 
@@ -45,9 +46,9 @@ eventsphere/
 │       ├── main.jsx            # Mounts App inside AuthProvider
 │       ├── App.jsx             # Hash router, health check, toast, route guards
 │       ├── context/AuthContext.jsx  # Session state, login, register, logout
-│       ├── data/events.js      # Demo events and categories
+│       ├── data/events.js      # Categories, demo fallback events and hero images
 │       ├── lib/
-│       │   ├── api.js          # Fetch wrapper, auth and organizer event calls
+│       │   ├── api.js          # Fetch wrapper, auth, event, registration calls
 │       │   ├── eventForm.js    # Event form rules, dates and image checks
 │       │   ├── filterEvents.js # Search and category filter
 │       │   ├── format.js       # Date, time and name helpers
@@ -59,6 +60,7 @@ eventsphere/
 │       │   ├── Login.jsx
 │       │   ├── Register.jsx
 │       │   ├── Account.jsx     # Protected page with organizer application
+│       │   ├── MyBookings.jsx  # #/my-bookings participant registrations
 │       │   ├── OrganizerDashboard.jsx  # #/organizer event management list
 │       │   ├── OrganizerEventNew.jsx   # #/organizer/events/new
 │       │   └── OrganizerEventEdit.jsx  # #/organizer/events/:id/edit
@@ -73,7 +75,8 @@ eventsphere/
     ├── package.json
     ├── migrations/
     │   ├── 001_auth_schema.sql # Repeatable, non-destructive auth schema
-    │   └── 002_events_schema.sql # Repeatable events table
+    │   ├── 002_events_schema.sql # Repeatable events table
+    │   └── 003_event_registrations.sql # Participant registrations
     └── src/
         ├── server.js           # Config check, listen, graceful shutdown
         ├── app.js              # JSON parser, CORS allow-list, routes, errors
@@ -91,7 +94,9 @@ eventsphere/
             ├── auth.js          # /api/auth/register, login, me
             ├── organizer.js     # /api/organizer/apply, application
             ├── organizerEvents.js # /api/organizer/events CRUD and image upload
-            └── events.js        # Public /api/events list and detail
+            ├── events.js        # Public /api/events list and detail
+            ├── registrations.js # POST and DELETE /api/events/:id/register
+            └── users.js         # GET /api/users/me/registrations
     └── uploads/                 # Generated event images (not committed)
         └── events/
 ```
@@ -229,6 +234,9 @@ Indexes and rules:
 | `GET` | `/api/organizer/application` | Bearer token | Latest application of the current user, or `null` |
 | `GET` | `/api/events` | No | Published events. Optional `q` search and `category` filter |
 | `GET` | `/api/events/:id` | No | One published event. Drafts return `404` |
+| `POST` | `/api/events/:id/register` | Bearer token, participant role | Register for a published, upcoming event |
+| `DELETE` | `/api/events/:id/register` | Bearer token, participant role | Cancel an own active registration |
+| `GET` | `/api/users/me/registrations` | Bearer token, participant role | Own registrations, newest first |
 | `GET` | `/api/organizer/events` | Bearer token, organizer role | Own events (draft and published), newest first |
 | `GET` | `/api/organizer/events/:id` | Bearer token, organizer role | One own event. Other organizers get `404` |
 | `POST` | `/api/organizer/events` | Bearer token, organizer role | Create an event. `status` defaults to `draft` |
@@ -352,6 +360,7 @@ to trusted operators.
 | `#/login` | Login page (redirects to the account page when signed in) |
 | `#/register` | Registration page |
 | `#/account` | Protected account page. Guests are sent to `#/login` |
+| `#/my-bookings` | Participant bookings. Guests go to login with `next=/my-bookings` |
 | `#/organizer` | Organizer dashboard. Organizer role only |
 | `#/organizer/events/new` | Create event form. Organizer role only |
 | `#/organizer/events/:id/edit` | Edit event form. Organizer role only |
@@ -395,18 +404,55 @@ The backend still checks the role and ownership on each request.
 - To point the frontend at a different API host, set `VITE_API_URL` in
   `frontend/.env`, and add that origin to `CLIENT_ORIGIN` in `backend/.env`.
 
+### Event registrations
+
+Migration `003_event_registrations.sql` adds the `event_registrations`
+table. Status model:
+
+- `registered` — an active registration. `cancelled_at` is `NULL`.
+- `cancelled` — a cancelled registration. `cancelled_at` is set. The row is
+  kept so the participant can see the booking history.
+
+A partial unique index (`event_registrations_one_active`) allows only one
+active registration per participant per event. A partial index on
+`(event_id, participant_id) WHERE status = 'registered'` is the database
+rule; the API also returns `409` for a duplicate.
+
+Registration rules:
+
+- Only a signed-in **participant** can register or cancel. Guests get `401`.
+  Organizers and admins get `403`.
+- The participant id always comes from the Bearer token. Request bodies are
+  ignored, so a participant id cannot be changed by the caller.
+- Only published events can be registered. Drafts and missing events return
+  `404`. An event that has already started returns `409`.
+- Cancelling deletes nothing: the active row changes to `cancelled` with a
+  cancellation time. Cancelling another participant's registration returns
+  `404`. Cancelling after the event has ended returns `409`.
+- A cancelled participant can register again while registration is open.
+- `GET /api/users/me/registrations` returns only the token owner's rows,
+  including cancelled rows, each with public event details. It never returns
+  emails, password hashes or user ids.
+
+### Discovery fallback
+
+Home and Explore load published events from `GET /api/events`. Demo events in
+`frontend/src/data/events.js` are used only when the server cannot be reached.
+When the fallback is active, the page shows a clear note. Demo events are
+never mixed with database events.
+
 ## What is still demo-only or limited
 
-- All 8 events, categories, organizers and contact emails in
-  `frontend/src/data/events.js` are sample data. They do not come from a
-  database or API. Search and category filters still run in the browser.
-- The Register Now button on the event detail page still shows a notice.
-  There is no booking or payment yet.
+- `frontend/src/data/events.js` holds the category design data, hero
+  images and 8 sample events. The sample events appear only when the server
+  cannot be reached.
+- Published past events still appear in Explore and on Home. Registration is
+  closed for them, and the detail page disables the Register button.
+- There is no capacity limit, payment or ticket. Capacity is not part of the
+  schema, so registrations stay open for every eligible published event.
 - Organizer applications can be sent and viewed. Admin review has no UI yet.
   An operator approves applications with SQL. Approved organizers can use
   the organizer dashboard to manage their events.
-- Events created by organizers are not merged into the frontend discovery
-  pages yet. Those pages still show the 8 demo events.
 - There is no email verification, password reset, refresh token or logout on
   the server. Logout clears the token in the browser.
 - The API has no rate limiting on login, registration or image uploads yet.
@@ -423,7 +469,8 @@ The backend still checks the role and ownership on each request.
 | 1 | Project foundation and base API | Complete |
 | 2 | Discovery UI: events, categories, search, detail view | Complete |
 | 3 | PostgreSQL schema, accounts, JWT auth, organizer applications | Complete |
-| 4 | Booking flow, organizer dashboards and analytics | In progress: organizer event APIs, image uploads and organizer dashboard UI are complete |
+| 4 | Organizer dashboard, event CRUD and image uploads | Complete |
+| 5 | Participant experience: database discovery, registration, My Bookings | Complete |
 
 ## Scripts reference
 

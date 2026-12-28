@@ -33,7 +33,7 @@ export default function Footer({ apiStatus }) {
         </div>
 
         <div className="footer-bottom">
-          <span>© 2026 EventSphere. All event listings on this site are demo data.</span>
+          <span>© 2026 EventSphere. Discover events. Host events. Celebrate together.</span>
           <span>Built with React, Vite and Express.</span>
         </div>
       </div>

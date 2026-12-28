@@ -17,6 +17,7 @@ function sanitizeNext(value) {
 //   #/login?next=/account     login
 //   #/register                registration
 //   #/account                 signed-in account (protected)
+//   #/my-bookings             participant registrations (protected)
 //   #/organizer               organizer dashboard (organizer role only)
 //   #/organizer/events/new    create event page (organizer role only)
 //   #/organizer/events/:id/edit  edit event page (organizer role only)
@@ -74,6 +75,16 @@ export function parseHash(hash) {
     if (parts[0] === 'account') {
       return {
         page: 'account',
+        query: '',
+        category: 'all',
+        eventId: null,
+        scrollTo: null,
+      };
+    }
+
+    if (parts[0] === 'my-bookings' && parts.length === 1) {
+      return {
+        page: 'my-bookings',
         query: '',
         category: 'all',
         eventId: null,

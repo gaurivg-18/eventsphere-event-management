@@ -8,7 +8,7 @@ const ROLE_COPY = {
   participant: {
     label: 'Participant',
     title: 'Participant account',
-    text: 'Discover events and apply to become an organizer. Event booking arrives in a later stage.',
+    text: 'Register for published events, manage your bookings and apply to become an organizer.',
   },
   organizer: {
     label: 'Organizer',
@@ -279,6 +279,23 @@ function AccountView({ user, token, onNotice, onLogout }) {
 
             <div className="account-main">
               {user.role === 'participant' && (
+                <div className="account-card">
+                  <p className="eyebrow">My bookings</p>
+                  <h2>Your event registrations</h2>
+                  <p className="account-text">
+                    See the events you registered for, view event details or cancel a
+                    registration.
+                  </p>
+                  <div className="notice-actions">
+                    <a className="btn btn--primary" href="#/my-bookings">
+                      Open My Bookings
+                      <ArrowRightIcon width={17} height={17} />
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {user.role === 'participant' && (
                 <OrganizerApplicationPanel
                   token={token}
                   onNotice={onNotice}
@@ -309,10 +326,9 @@ function AccountView({ user, token, onNotice, onLogout }) {
               )}
 
               <div className="account-card account-card--soft">
-                <h2>Event discovery is still open</h2>
+                <h2>Find your next event</h2>
                 <p className="account-text">
-                  Search, filters and event detail pages work as before. Browse the
-                  demo events while booking is under construction.
+                  Search published events, filter by category and open an event to register.
                 </p>
                 <a className="link-arrow" href="#/explore">
                   Explore Events

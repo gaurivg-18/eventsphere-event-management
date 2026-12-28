@@ -30,6 +30,14 @@ const EXPECTED_TABLES = {
     'created_at',
     'updated_at',
   ],
+  event_registrations: [
+    'id',
+    'event_id',
+    'participant_id',
+    'status',
+    'registered_at',
+    'cancelled_at',
+  ],
 };
 
 const EXPECTED_INDEXES = [
@@ -41,6 +49,9 @@ const EXPECTED_INDEXES = [
   'events_organizer_idx',
   'events_status_starts_idx',
   'events_category_idx',
+  'event_registrations_one_active',
+  'event_registrations_participant_idx',
+  'event_registrations_event_idx',
 ];
 
 const EXPECTED_CONSTRAINTS = [
@@ -55,6 +66,10 @@ const EXPECTED_CONSTRAINTS = [
   'events_status_check',
   'events_time_order',
   'events_image_path_prefix',
+  'event_registrations_status_check',
+  'event_registrations_cancel_consistency',
+  'event_registrations_event_id_fkey',
+  'event_registrations_participant_id_fkey',
 ];
 
 const EXPECTED_TRIGGERS = ['events_set_updated_at'];
@@ -137,10 +152,11 @@ async function main() {
     `SELECT
        (SELECT count(*) FROM users) AS users,
        (SELECT count(*) FROM users WHERE role = 'admin') AS admins,
-       (SELECT count(*) FROM events) AS events`
+       (SELECT count(*) FROM events) AS events,
+       (SELECT count(*) FROM event_registrations) AS registrations`
   );
   console.log(
-    `Info: ${counts[0].users} user(s), ${counts[0].admins} admin account(s), ${counts[0].events} event(s).`
+    `Info: ${counts[0].users} user(s), ${counts[0].admins} admin account(s), ${counts[0].events} event(s), ${counts[0].registrations} registration(s).`
   );
 
   if (problems.length > 0) {

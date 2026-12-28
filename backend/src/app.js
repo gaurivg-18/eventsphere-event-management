@@ -5,6 +5,8 @@ import authRoutes from './routes/auth.js';
 import organizerRoutes from './routes/organizer.js';
 import organizerEventsRoutes from './routes/organizerEvents.js';
 import eventsRoutes from './routes/events.js';
+import registrationRoutes from './routes/registrations.js';
+import userRoutes from './routes/users.js';
 import { uploadsRoot } from './lib/uploads.js';
 
 const app = express();
@@ -35,7 +37,7 @@ app.use((req, res, next) => {
 app.get('/', (req, res) => {
   res.json({
     name: 'EventSphere API',
-    stage: 'events',
+    stage: 'registrations',
     status: 'ok',
   });
 });
@@ -81,6 +83,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/organizer/events', organizerEventsRoutes);
 app.use('/api/organizer', organizerRoutes);
 app.use('/api/events', eventsRoutes);
+app.use('/api/events', registrationRoutes);
+app.use('/api/users', userRoutes);
 
 // Unknown routes
 app.use((req, res) => {

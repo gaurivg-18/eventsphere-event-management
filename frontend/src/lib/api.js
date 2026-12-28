@@ -45,6 +45,11 @@ async function request(path, { method = 'GET', body, token, contentType } = {}) 
   }
 
   if (!response.ok) {
+    // A gateway error without a JSON body (for example a dev proxy that cannot
+    // reach the API) means the server is unavailable, the same as status 0.
+    if (data === null && response.status >= 500) {
+      throw new ApiError('Cannot reach the server. Check that the backend is running.', 0);
+    }
     throw new ApiError(
       data?.error || `Request failed with status ${response.status}`,
       response.status,
@@ -61,6 +66,39 @@ export function checkApiHealth() {
 
 export function registerUser(payload) {
   return request('/api/auth/register', { method: 'POST', body: payload });
+}
+
+// Public event discovery APIs (published events only).
+export function fetchPublicEvents({ q = '', category = '' } = {}) {
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (category && category !== 'all') params.set('category', category);
+  const search = params.toString();
+  return request(`/api/events${search ? `?${search}` : ''}`);
+}
+
+export function fetchPublicEvent(eventId) {
+  return request(`/api/events/${encodeURIComponent(eventId)}`);
+}
+
+// Participant registration APIs. The participant comes from the Bearer token
+// on the server. No participant id is sent by the frontend.
+export function fetchMyRegistrations(token) {
+  return request('/api/users/me/registrations', { token });
+}
+
+export function registerForEvent(token, eventId) {
+  return request(`/api/events/${encodeURIComponent(eventId)}/register`, {
+    method: 'POST',
+    token,
+  });
+}
+
+export function cancelEventRegistration(token, eventId) {
+  return request(`/api/events/${encodeURIComponent(eventId)}/register`, {
+    method: 'DELETE',
+    token,
+  });
 }
 
 export function loginUser(payload) {

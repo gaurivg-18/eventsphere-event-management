@@ -2732,3 +2732,249 @@ main {
   }
 }
 
+
+/* ---------- Stage 5: discovery states and participant bookings ---------- */
+
+.discovery-note {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid rgba(245, 165, 36, 0.4);
+  border-radius: 12px;
+  background: #fff4e5;
+  color: #7a4b06;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.discovery-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  padding: clamp(2rem, 5vw, 3.2rem) 1.5rem;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.discovery-state h2,
+.discovery-state h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.4vw, 1.6rem);
+  color: var(--ink);
+}
+
+.discovery-state p {
+  max-width: 32rem;
+  color: var(--muted);
+}
+
+.discovery-state .btn {
+  margin-top: 0.5rem;
+}
+
+.discovery-state--error {
+  border-color: rgba(201, 58, 47, 0.3);
+}
+
+.discovery-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #efeaff;
+  border-top-color: var(--violet);
+  border-radius: 50%;
+  animation: discovery-spin 0.8s linear infinite;
+}
+
+@keyframes discovery-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Event detail registration */
+
+.booking-action {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.booking-muted {
+  font-size: 0.88rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.registration-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.registration-status--registered {
+  background: #dff6f1;
+  color: #0b6f64;
+}
+
+.registration-status--none,
+.registration-status--loading {
+  background: #efeaff;
+  color: var(--violet-deep);
+}
+
+.registration-confirm {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgba(11, 111, 100, 0.3);
+  border-radius: 12px;
+  background: #e6f8f4;
+  color: #0b5f56;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.registration-message {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgba(11, 111, 100, 0.3);
+  border-radius: 12px;
+  background: #e6f8f4;
+  color: #0b5f56;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+/* My Bookings */
+
+.status-badge--registered {
+  background: #dff6f1;
+  color: #0b6f64;
+}
+
+.status-badge--cancelled {
+  background: #f1eeea;
+  color: #6b5f55;
+}
+
+.bookings-section + .bookings-section {
+  margin-top: 2.2rem;
+}
+
+.bookings-empty-note {
+  padding: 1rem 1.2rem;
+  border: 1px dashed rgba(20, 26, 46, 0.18);
+  border-radius: 16px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.booking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.booking-row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) auto;
+  gap: 1.1rem;
+  align-items: center;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.booking-row--cancelled {
+  background: #fbfaf8;
+  box-shadow: none;
+}
+
+.booking-row--cancelled .booking-thumb-img,
+.booking-row--cancelled .booking-event-title {
+  opacity: 0.78;
+}
+
+.booking-thumb {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  background: #ece8f7;
+}
+
+.booking-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.booking-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.booking-event-title {
+  font-size: 1.12rem;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.booking-event-title a {
+  color: inherit;
+}
+
+.booking-event-title a:hover {
+  color: var(--violet-deep);
+}
+
+.booking-cancelled-note {
+  margin-top: 0.15rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #6b5f55;
+}
+
+.booking-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+  .booking-row {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+
+  .booking-row-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .booking-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .booking-thumb {
+    aspect-ratio: 16 / 9;
+  }
+
+  .booking-row-actions {
+    grid-column: auto;
+  }
+}

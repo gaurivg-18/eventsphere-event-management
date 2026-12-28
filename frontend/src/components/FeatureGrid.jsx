@@ -12,13 +12,13 @@ const PILLARS = [
   {
     tag: 'Host',
     title: 'Share your event',
-    text: 'Organizers will publish events with schedules, venues and images from one dashboard.',
+    text: 'Organizers publish events with schedules, venues and images from one dashboard.',
     tone: 'coral',
   },
   {
     tag: 'Book',
     title: 'Reserve your seat',
-    text: 'Attendees sign up with a secure account. Event booking arrives in a later stage.',
+    text: 'Participants register for published events with a secure account and manage bookings in one place.',
     tone: 'teal',
   },
 ];
@@ -44,9 +44,15 @@ const ROADMAP = [
   },
   {
     stage: 'Stage 4',
-    title: 'Booking & dashboards',
-    detail: 'Reservations, organizer tools and analytics.',
-    state: 'next',
+    title: 'Organizer dashboard',
+    detail: 'Organizer event tools, image uploads and publishing.',
+    state: 'done',
+  },
+  {
+    stage: 'Stage 5',
+    title: 'Participant experience',
+    detail: 'Database-driven discovery, event registration and My Bookings.',
+    state: 'done',
   },
 ];
 
@@ -66,9 +72,8 @@ export default function FeatureGrid() {
               management into a single, visual experience.
             </p>
             <p className="about-note">
-              The events shown here are demo listings. Accounts and organizer
-              applications now work. Booking and organizer tools arrive in a
-              later stage.
+              Published events come from EventSphere organizers. Participants
+              can register for events and manage their bookings from one place.
             </p>
             <a className="btn btn--dark" href="#/explore">
               Browse all events

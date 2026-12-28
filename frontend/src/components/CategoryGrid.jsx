@@ -1,8 +1,8 @@
-import { CATEGORIES, EVENTS } from '../data/events.js';
+import { CATEGORIES } from '../data/events.js';
 import SmartImage from './SmartImage.jsx';
 import { ArrowRightIcon } from './Icons.jsx';
 
-export default function CategoryGrid() {
+export default function CategoryGrid({ events = null }) {
   return (
     <section id="categories" className="section" aria-labelledby="categories-title">
       <div className="container">
@@ -16,7 +16,11 @@ export default function CategoryGrid() {
 
         <div className="category-grid">
           {CATEGORIES.map((category) => {
-            const count = EVENTS.filter((event) => event.category === category.id).length;
+            // Counts come from the loaded events. While loading, or when the
+            // event request failed, the count is hidden.
+            const count = Array.isArray(events)
+              ? events.filter((event) => event.category === category.id).length
+              : null;
 
             return (
               <a
@@ -34,7 +38,9 @@ export default function CategoryGrid() {
                   <span className="category-name">{category.name}</span>
                   <span className="category-blurb">{category.blurb}</span>
                   <span className="category-meta">
-                    {count} {count === 1 ? 'event' : 'events'}
+                    {count === null
+                      ? 'View events'
+                      : `${count} ${count === 1 ? 'event' : 'events'}`}
                     <ArrowRightIcon width={15} height={15} />
                   </span>
                 </span>
